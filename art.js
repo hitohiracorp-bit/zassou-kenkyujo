@@ -1,4 +1,4 @@
-/* くさぐすり研究所 — 人物の絵（SVG 120×140）
+/* 雑草研究所 — 人物の絵（SVG 120×140）
    ex: n=ふつう smile=にっこり force=作り笑い（演技） wow=ほんとにうれしい sad=しょんぼり cry=泣く shock=びっくり */
 (function () {
   const SK = { tan: '#E0A06C', fair: '#F7D3B4', pale: '#F3D9C4', old: '#EBC3A2' };

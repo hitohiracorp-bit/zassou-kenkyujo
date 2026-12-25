@@ -46,7 +46,7 @@ h2 { font-size: 20px; margin: 6px 0 12px; }
 .safe::before { content: "⚠"; position: absolute; left: 0; }
 
 /* タイトル */
-.title h1 { font-size: 38px; }
+.title h1 { font-size: 50px; letter-spacing: .06em; }
 .trio { display: flex; justify-content: center; gap: 8px; margin: 12px 0 4px; }
 .trio figure { margin: 0; }
 .trio svg { width: 92px; height: 107px; }

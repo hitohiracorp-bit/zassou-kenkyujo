@@ -1,4 +1,4 @@
-/* くさぐすり研究所 — 本体 */
+/* 雑草研究所 — 本体 */
 (function () {
   'use strict';
   const $app = document.getElementById('app');
@@ -63,8 +63,8 @@
     const best = getBest();
     screen(`<div class="scroll center">
       <div class="kicker">2年3組　なつやすみの 自由研究</div>
-      <h1 class="tt">${[...'くさぐすり研究所'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</h1>
-      <p class="sub">〜おとなは みんな「なおった」って 言う〜</p>
+      <h1 class="tt">${[...'雑草研究所'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</h1>
+      <p class="sub">〜なおった（と 言っている）〜</p>
       <div class="trio">
         ${['souma', 'hina', 'momo'].map(k => `<figure>${face(k, 'smile')}<figcaption>${KN[k]}</figcaption></figure>`).join('')}
       </div>

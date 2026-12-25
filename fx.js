@@ -1,4 +1,4 @@
-/* くさぐすり研究所 — 演出（音・紙ふぶき・ゆれ・ハンコ） */
+/* 雑草研究所 — 演出（音・紙ふぶき・ゆれ・ハンコ） */
 (function () {
   'use strict';
   const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
