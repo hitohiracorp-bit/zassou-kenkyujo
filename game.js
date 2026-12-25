@@ -2,6 +2,15 @@
 (function () {
   'use strict';
   const $app = document.getElementById('app');
+  // アプリ版の広告と買い切り。ウェブには window.APP_STORE が無いので、どれも何もしない。
+  const INAPP = () => !!window.APP_STORE;
+  const adBreak = () => window.APP_STORE ? window.APP_STORE.next() : Promise.resolve(false);
+  const adShop = () => { if (window.APP_STORE) window.APP_STORE.open(); };
+  // つづきから（1日の はじめで 保存）
+  const LS_RUN = 'kusagusuri_run';
+  const saveRun = () => { try { localStorage.setItem(LS_RUN, JSON.stringify({ day: S.day, plan: S.plan, results: S.results })); } catch (e) { } };
+  const loadRun = () => { try { const r = JSON.parse(localStorage.getItem(LS_RUN) || 'null'); return r && Array.isArray(r.plan) && r.day >= 0 && r.day <= 3 ? r : null; } catch (e) { return null; } };
+  const clearRun = () => { try { localStorage.removeItem(LS_RUN); } catch (e) { } };
   const W = 400, TOP = 104;
   let H = 560, BOTTOM = 546;
   const FIELD_SEC = 50, BAG_MAX = 10;
@@ -77,9 +86,10 @@
         </ol>
         <p class="safe">ほんものの 草は 口に 入れないでね。毒の 草も あるよ。</p>
       </div>
-      <button class="btn" data-act="start">はじめる</button>
+      ${loadRun() ? `<button class="btn" data-act="resume">つづきから（${DAYS[loadRun().day].name}）</button><div><button class="btn ghost" data-act="start">さいしょから</button></div>` : '<button class="btn" data-act="start">はじめる</button>'}
       <div><button class="btn ghost" data-act="zukan">ヒナの 草ずかん（${zukan.size}/${WEED_ORDER.length}）</button></div>
       <div><button class="btn ghost" data-act="stats">📒 研究きろく と 称号${ST.awards.length ? `（${ST.awards.length}こ）` : ''}</button></div>
+      ${INAPP() ? '<div><button class="btn ghost" data-act="shop">広告を消す</button></div>' : ''}
       <div><button class="btn ghost" data-act="mute">${FX.isMuted() ? '🔇 おと：なし' : '🔊 おと：あり'}</button></div>
       ${/github\.io$/.test(location.hostname) ? '<p class="best"><a href="privacy.html">プライバシーポリシー</a></p>' : ''}
       ${best ? `<p class="best">さいこう記録：ほんとに効いた度 <b>${best.score}</b>　「${best.title}」</p>` : ''}
@@ -179,7 +189,7 @@
 
   function dayIntro() {
     const d = DAYS[S.day], ids = S.plan[S.day];
-    S.bag = []; S.pi = 0;
+    S.bag = []; S.pi = 0; saveRun();
     screen(`<div class="scroll">
       <div class="dayhead"><span class="dn">${d.name}</span><span class="dp">きょうの 野原：${d.place}</span></div>
       <h2>きょうの おきゃくさん</h2>
@@ -1090,7 +1100,7 @@
     const best = getBest();
     const isBest = !best || avg > best.score;
     if (isBest) try { localStorage.setItem(LS_BEST, JSON.stringify({ score: avg, title: T.t })); } catch (e) { }
-    { const p = cur(); p.plays++; saveST(); }
+    { const p = cur(); p.plays++; saveST(); } clearRun();
     const sg = shogoFor(cur());
     const top = rs.slice().sort((a, b) => b.score - a.score)[0];
     screen(`<div class="scroll finale">
@@ -1113,7 +1123,7 @@
         ${talkRow('momo', '（おまじない…）', 'smile')}
       </div>
       <p class="safe">ほんものの 草は、おとなと いっしょに。口に 入れない・のまない。ヨウシュヤマゴボウみたいな 毒の 草も あるよ。</p>
-      <div class="center"><button class="btn" data-act="start">もういちど</button><div><button class="btn ghost" data-act="title">タイトルへ</button></div></div>
+      <div class="center"><button class="btn" data-act="again">もういちど</button><div><button class="btn ghost" data-act="totitle">タイトルへ</button></div></div>
     </div>`);
     const nums = $app.querySelectorAll('.big3 b');
     [rs.length, avg, act].forEach((v, i) => { const el = nums[i]; const tail = el.querySelector('i')?.outerHTML || ''; el.innerHTML = `<span class="cn">0</span>${tail}`; setTimeout(() => countUp(el.querySelector('.cn'), v, '', i === 1), 300 + i * 250); });
@@ -1133,8 +1143,12 @@
   $app.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     const act = b.dataset.act;
-    if (act === 'start') start();
+    if (act === 'start') { clearRun(); start(); }
+    else if (act === 'resume') { const r = loadRun(); if (r) { Object.assign(S, { day: r.day, plan: r.plan, results: r.results || [], bag: [], pi: 0 }); dayIntro(); } else start(); }
+    else if (act === 'shop') adShop();
     else if (act === 'title') title();
+    else if (act === 'again') adBreak().then(start);
+    else if (act === 'totitle') adBreak().then(title);
     else if (act === 'zukan') zukanScreen();
     else if (act === 'stats') statsScreen();
     else if (act === 'dayintro') dayIntro();
@@ -1148,7 +1162,7 @@
     else if (act === 'nomaseru') { FX.sfx('stop'); FX.shake($app.firstElementChild, 6); toast(talkRow('hina', 'ダメ！！ 草ぐすりは のまないの。のむのは お医者さんの くすり だけ！', 'shock') + talkRow('souma', 'ちぇー', 'sad')); }
     else if (act === 'brew') { if (S.sel.fin === 'suri' && S.sel.weeds.length) grindGame(m => brewScene(() => deliver(m))); else brewScene(() => deliver(1)); }
     else if (act === 'next') nextAfterDeliver();
-    else if (act === 'nextday') { if (S.day < 3) { S.day++; dayIntro(); } else finale(); }
+    else if (act === 'nextday') { adBreak().then(() => { if (S.day < 3) { S.day++; dayIntro(); } else finale(); }); }
   });
   function toast(html) {
     const o = document.createElement('div'); o.className = 'toast'; o.innerHTML = html; document.body.appendChild(o);
@@ -1157,6 +1171,15 @@
   }
   document.addEventListener('keydown', e => { if (S.f && !S.f.over && e.key.startsWith('Arrow')) { S.f.keys[e.key] = true; e.preventDefault(); } });
   document.addEventListener('keyup', e => { if (S.f) S.f.keys[e.key] = false; });
+
+  // Android の 戻るボタン。タイトルなら アプリを とじる、それ以外は 重なりを とじるか タイトルへ（1日の はじめから つづけられる）
+  window.appBack = () => {
+    const ov = document.querySelector('.ovl.brew'); if (ov) { ov.click(); return true; }
+    if (document.querySelector('.ovl')) return true; // すりつぶし中は とじない
+    if ($app.querySelector('.title')) return false;
+    if (S.f && !S.f.over) { S.f.over = true; stopLoop(); }
+    dTimers.forEach(clearTimeout); dTimers = []; title(); return true;
+  };
 
   /* 自動確認用 */
   window.__KG = {
