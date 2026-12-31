@@ -20,10 +20,58 @@
         const b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(0);
       }
       if (AC.state !== 'running') AC.resume();
+      bgmStart();
     } catch (e) { /* 音が出なくても 遊べる */ }
   }
   ['pointerdown', 'touchend', 'mousedown', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden && AC && AC.state !== 'running') AC.resume().catch(() => { }); });
+
+  /* ---------- BGM（ほっこり。オルゴールみたいな メロディ＋やさしい ベース。16小節で くりかえす） ---------- */
+  const LS_BGM = 'kusagusuri_bgm';
+  let bgmOn = true;
+  try { bgmOn = localStorage.getItem(LS_BGM) !== '0'; } catch (e) { }
+  let BG = null, bStep = 0, bNext = 0, bTimer = null;
+  const E8 = 60 / 88 / 2; // 88 BPM の 8分音符
+  // メロディ（MIDI番号、0=やすみ）。ヘ長調
+  const MEL = [
+    [69,0,72,0,69,67,65,0], [74,0,72,0,69,0,0,0], [70,0,74,0,72,70,69,0], [67,0,0,0,64,0,67,0],
+    [69,0,72,0,77,0,76,74], [72,0,69,0,76,0,72,0], [74,72,70,69,67,0,64,0], [65,0,0,0,0,0,0,0],
+    [77,0,74,0,70,0,74,0], [76,0,72,0,67,0,72,0], [72,0,69,0,64,0,69,0], [74,0,0,0,77,0,76,0],
+    [74,0,70,0,67,0,70,0], [72,0,76,0,79,0,76,0], [77,0,72,0,69,0,72,0], [64,65,67,0,0,0,0,0]];
+  const C_ = { F: [53, [57, 60]], Dm: [50, [53, 57]], Bb: [46, [50, 53]], C: [48, [52, 55]], Am: [45, [48, 52]], Gm: [43, [46, 50]] };
+  const CHD = [['F'], ['Dm'], ['Bb'], ['C'], ['F'], ['Am'], ['Bb', 'C'], ['F'], ['Bb'], ['C'], ['Am'], ['Dm'], ['Gm'], ['C'], ['F'], ['C']];
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function bv(f, t, d, type, v, atk) {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (atk || .01)); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(BG); o.start(t); o.stop(t + d + .05);
+  }
+  function bStepPlay(s, t) {
+    const bar = s >> 3, i = s & 7, ch = C_[CHD[bar][CHD[bar].length > 1 && i >= 4 ? 1 : 0]];
+    const m = MEL[bar][i];
+    if (m) { bv(hz(m), t, 1.1, 'triangle', .05); bv(hz(m) * 2, t, .55, 'sine', .014); } // オルゴールの「ぽろん」
+    if (i === 0 || i === 4) bv(hz(i === 0 || CHD[bar].length > 1 ? ch[0] : ch[0] + 7), t, .7, 'sine', .07, .02); // ベース
+    if (i === 2 || i === 6) ch[1].forEach(n => bv(hz(n), t, .22, 'sine', .016)); // うらで「ぽん」
+    if (i % 2 === 1) { // ちいさな シェイカー
+      const n = Math.floor(AC.sampleRate * .05), b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0);
+      for (let k = 0; k < n; k++) a[k] = (Math.random() * 2 - 1) * (1 - k / n);
+      const src = AC.createBufferSource(), g = AC.createGain(), fl = AC.createBiquadFilter();
+      fl.type = 'highpass'; fl.frequency.value = 6000; g.gain.value = .012; src.buffer = b; src.connect(fl).connect(g).connect(BG); src.start(t);
+    }
+  }
+  function bgmTick() {
+    try {
+      if (!AC || muted || !bgmOn || document.hidden || AC.state !== 'running') { bNext = 0; return; }
+      if (!BG) { BG = AC.createGain(); BG.gain.value = .55; BG.connect(OUT); }
+      if (bNext < AC.currentTime) bNext = AC.currentTime + .1;
+      while (bNext < AC.currentTime + .4) { bStepPlay(bStep, bNext); bStep = (bStep + 1) % (MEL.length * 8); bNext += E8; }
+    } catch (e) { }
+  }
+  function bgmStart() { if (!bTimer) bTimer = setInterval(bgmTick, 100); }
+  function setBgm(v) { bgmOn = v; try { localStorage.setItem(LS_BGM, v ? '1' : '0'); } catch (e) { } if (v) { bStep = 0; bNext = 0; } }
+  // アプリを うらに まわしたら 音を とめる
+  document.addEventListener('visibilitychange', () => { if (document.hidden && AC && AC.state === 'running') AC.suspend().catch(() => { }); });
 
   function tone(f, d, type, v, when, slide) {
     if (muted || !AC) return;
@@ -162,5 +210,5 @@
     host.appendChild(s); sfx('stamp'); shake(host, 5); return s;
   }
 
-  window.FX = { sfx, setMute, isMuted: () => muted, confetti, sparkle, leaves, puffs, floatText, center, shake, flash, banner, stamp, RM };
+  window.FX = { sfx, setMute, isMuted: () => muted, setBgm, isBgm: () => bgmOn, confetti, sparkle, leaves, puffs, floatText, center, shake, flash, banner, stamp, RM };
 })();

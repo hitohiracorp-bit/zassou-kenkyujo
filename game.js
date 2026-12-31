@@ -90,7 +90,7 @@
       <div><button class="btn ghost" data-act="zukan">ヒナの 草ずかん（${zukan.size}/${WEED_ORDER.length}）</button></div>
       <div><button class="btn ghost" data-act="stats">📒 研究きろく と 称号${ST.awards.length ? `（${ST.awards.length}こ）` : ''}</button></div>
       ${INAPP() ? '<div><button class="btn ghost" data-act="shop">広告を消す</button></div>' : ''}
-      <div><button class="btn ghost" data-act="mute">${FX.isMuted() ? '🔇 おと：なし' : '🔊 おと：あり'}</button></div>
+      <div><button class="btn ghost" data-act="mute">${FX.isMuted() ? '🔇 おと：なし' : '🔊 おと：あり'}</button>${FX.isMuted() ? '' : `<button class="btn ghost" data-act="bgm">${FX.isBgm() ? '🎵 BGM：あり' : '🎵 BGM：なし'}</button>`}</div>
       ${/github\.io$/.test(location.hostname) ? '<p class="best"><a href="privacy.html">プライバシーポリシー</a></p>' : ''}
       ${best ? `<p class="best">さいこう記録：ほんとに効いた度 <b>${best.score}</b>　「${best.title}」</p>` : ''}
     </div>`, 'title');
@@ -1159,6 +1159,7 @@
     else if (act === 'opt') { S.sel[b.dataset.k] = b.dataset.v; lab(true); FX.sfx('tap'); labBottle(); }
     else if (act === 'oma') { S.sel.oma = !S.sel.oma; lab(true); if (S.sel.oma) { const pc = FX.center(document.querySelector('.oma')); FX.sparkle(pc.x, pc.y, 22, '#F4A6BE'); FX.sfx('sparkle'); } else FX.sfx('tap'); }
     else if (act === 'mute') { FX.setMute(!FX.isMuted()); title(); if (!FX.isMuted()) FX.sfx('ok'); }
+    else if (act === 'bgm') { FX.setBgm(!FX.isBgm()); title(); }
     else if (act === 'nomaseru') { FX.sfx('stop'); FX.shake($app.firstElementChild, 6); toast(talkRow('hina', 'ダメ！！ 草ぐすりは のまないの。のむのは お医者さんの くすり だけ！', 'shock') + talkRow('souma', 'ちぇー', 'sad')); }
     else if (act === 'brew') { if (S.sel.fin === 'suri' && S.sel.weeds.length) grindGame(m => brewScene(() => deliver(m))); else brewScene(() => deliver(1)); }
     else if (act === 'next') nextAfterDeliver();
